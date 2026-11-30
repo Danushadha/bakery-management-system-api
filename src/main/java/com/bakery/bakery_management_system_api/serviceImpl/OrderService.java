@@ -5,9 +5,13 @@ import com.bakery.bakery_management_system_api.dto.request.OrderRequestDTO;
 import com.bakery.bakery_management_system_api.dto.request.OrderedItemsRequestDto;
 import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.OrdereResponseDto;
 import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.OrderedItemsResponseDto;
+import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.ReturnItemsResponseDTO;
+import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.ReturnOrderResponseDTO;
 import com.bakery.bakery_management_system_api.entity.ItemDetails;
 import com.bakery.bakery_management_system_api.entity.Orders.OrderDetails;
 import com.bakery.bakery_management_system_api.entity.Orders.OrderedItems;
+import com.bakery.bakery_management_system_api.entity.Orders.ReturnOrder;
+import com.bakery.bakery_management_system_api.entity.Orders.ReturnOrderItems;
 import com.bakery.bakery_management_system_api.entity.Users;
 import com.bakery.bakery_management_system_api.entity.VehicleDetails;
 import com.bakery.bakery_management_system_api.enums.ItemStatus;
@@ -36,13 +40,17 @@ public class OrderService {
     private final OrderItemsRepo orderItemsRepo;
     private final VehicleDetailsRepo vehicleDetailsRepo;
     private final UserRepo userRepo;
+    private final ReturnOrderRepo returnOrderRepo;
+    private final RetrunOrderItemsRepo retrunOrderItemsRepo;
 
-    public OrderService(OrderRepo orderRepo, ItemDetailsRepo itemDetailsRepo, OrderItemsRepo orderItemsRepo, VehicleDetailsRepo vehicleDetailsRepo, UserRepo userRepo) {
+    public OrderService(OrderRepo orderRepo, ItemDetailsRepo itemDetailsRepo, OrderItemsRepo orderItemsRepo, VehicleDetailsRepo vehicleDetailsRepo, UserRepo userRepo, ReturnOrderRepo returnOrderRepo, RetrunOrderItemsRepo retrunOrderItemsRepo) {
         this.orderRepo = orderRepo;
         this.itemDetailsRepo = itemDetailsRepo;
         this.orderItemsRepo = orderItemsRepo;
         this.vehicleDetailsRepo = vehicleDetailsRepo;
         this.userRepo = userRepo;
+        this.returnOrderRepo = returnOrderRepo;
+        this.retrunOrderItemsRepo = retrunOrderItemsRepo;
     }
 
     private Users getCurrentUser() {
@@ -554,6 +562,7 @@ public class OrderService {
         response.setEveningTotal(order.getEveningTotal());
         response.setVehicleRent(order.getVehicleRent());
         response.setGrandTotal(order.getGrandTotal());
+        response.setReturnOrderResponseDTO(getReturnOrderDetails(order));
 
         List<OrderedItems> morningItems =
                 orderItemsRepo.findByOrderDetailsAndShift(
@@ -731,6 +740,8 @@ public class OrderService {
             response.setEveningTotal(order.getEveningTotal());
             response.setGrandTotal(order.getGrandTotal());
 
+            response.setReturnOrderResponseDTO(getReturnOrderDetails(order));
+
             // Morning items
             List<OrderedItems> morningItems =
                     orderItemsRepo.findByOrderDetailsAndShift(
@@ -823,6 +834,7 @@ public class OrderService {
             response.setMorningTotal(order.getMorningTotal());
             response.setEveningTotal(order.getEveningTotal());
             response.setGrandTotal(order.getGrandTotal());
+            response.setReturnOrderResponseDTO(getReturnOrderDetails(order));
 
             // Morning items
             List<OrderedItems> morningItems =
@@ -886,4 +898,51 @@ public class OrderService {
 
         return responseList;
     }
+
+    private ReturnOrderResponseDTO getReturnOrderDetails (OrderDetails orderDetails){
+
+
+        ReturnOrder returnOrder = returnOrderRepo.findByOrderDetails(orderDetails).orElse(null);
+
+        if (returnOrder==null){
+
+            return null;
+        }
+
+        if(!orderDetails.getId().equals(returnOrder.getOrderDetails().getId())){
+
+            throw new RuntimeException("Incorrect Order found in database");
+
+        }
+
+       List <ReturnOrderItems> returnItemsList = retrunOrderItemsRepo
+               .findByReturnOrder(returnOrder);
+
+        List <ReturnItemsResponseDTO> returItemResponseList  = new ArrayList<>();
+
+
+        for (ReturnOrderItems returnItem : returnItemsList){
+
+            ReturnItemsResponseDTO rtnItmResDTO = new ReturnItemsResponseDTO();
+
+            rtnItmResDTO.setItemName(returnItem.getItemDetails().getItemName());
+            rtnItmResDTO.setPrice(returnItem.getPrice());
+            rtnItmResDTO.setLineTotal(returnItem.getLinetotal());
+            rtnItmResDTO.setReturnQty(returnItem.getReturnedQty());
+
+            returItemResponseList.add(rtnItmResDTO);
+
+        }
+
+       ReturnOrderResponseDTO rtnResponseDto = new ReturnOrderResponseDTO();
+
+        rtnResponseDto.setReturnOrderId(returnOrder.getReturnOrderId());
+        rtnResponseDto.setTotalRtnQty(returnOrder.getTotalReturnQty());
+        rtnResponseDto.setGrandRtnTotal(returnOrder.getReturnGarndTotal());
+        rtnResponseDto.setReturnItemsResponseDTOS(returItemResponseList);
+
+        return rtnResponseDto;
+
+    }
+
 }
