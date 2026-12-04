@@ -2,7 +2,8 @@ package com.bakery.bakery_management_system_api.api;
 
 
 import com.bakery.bakery_management_system_api.dto.request.ReturnRequestDTO;
-import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.RtnOrdConfmDTO;
+import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.ReturnOrderResponseDTO;
+
 import com.bakery.bakery_management_system_api.serviceImpl.ReturnOrderService;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +20,7 @@ public class ReturnOrderController {
 
 
     @PostMapping
-    public RtnOrdConfmDTO saveReturns (@RequestBody ReturnRequestDTO dto){
+    public ReturnOrderResponseDTO saveReturns (@RequestBody ReturnRequestDTO dto){
 
 
         return returnOrderService.saveReturnOrder(dto);

@@ -3,6 +3,8 @@ package com.bakery.bakery_management_system_api.serviceImpl;
 
 import com.bakery.bakery_management_system_api.dto.request.ReturnItemsDTO;
 import com.bakery.bakery_management_system_api.dto.request.ReturnRequestDTO;
+import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.ReturnItemsResponseDTO;
+import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.ReturnOrderResponseDTO;
 import com.bakery.bakery_management_system_api.dto.response.orderResponseDTOS.RtnOrdConfmDTO;
 import com.bakery.bakery_management_system_api.entity.ItemDetails;
 import com.bakery.bakery_management_system_api.entity.Orders.OrderDetails;
@@ -17,6 +19,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -55,7 +58,7 @@ public class ReturnOrderService {
 
 
     @Transactional
-    public RtnOrdConfmDTO saveReturnOrder(ReturnRequestDTO dto) {
+    public ReturnOrderResponseDTO saveReturnOrder(ReturnRequestDTO dto) {
 
 
         OrderDetails savedOrder = orderRepo.findById(dto.getOrderId())
@@ -105,7 +108,8 @@ public class ReturnOrderService {
 
 
 
-            ReturnOrderItems existingOrder = retrunOrderItemsRepo.findByreturnOrderAndItemDetails(savedReturnOrder , savedItem)
+            ReturnOrderItems existingOrder = retrunOrderItemsRepo
+                    .findByreturnOrderAndItemDetails(savedReturnOrder , savedItem)
                     .orElse(null);
 
 
@@ -115,7 +119,7 @@ public class ReturnOrderService {
                     retrunOrderItemsRepo.delete(existingOrder);
 
                 }
-
+                
                 continue;
             }
 
@@ -174,13 +178,59 @@ public class ReturnOrderService {
 
         ReturnOrder savedRtnOrder= returnOrderRepo.save(savedReturnOrder);
 
-        RtnOrdConfmDTO rtnOrdConfmDTO = new RtnOrdConfmDTO();
-        rtnOrdConfmDTO.setGrandReturnTotal(savedRtnOrder.getReturnGarndTotal());
-        rtnOrdConfmDTO.setTotalReturnQty(savedReturnOrder.getTotalReturnQty());
-
-        return rtnOrdConfmDTO;
+        return getReturnOrderDetails(savedRtnOrder);
     }
 
+    // this is seperate helper method
 
+
+    private ReturnOrderResponseDTO getReturnOrderDetails (ReturnOrder savedRtnOrder){
+
+        ReturnOrder returnOrder = returnOrderRepo
+                .findById(savedRtnOrder.getReturnOrderId()).orElseThrow(()->new RuntimeException("order Not found to send back saved in return"));
+
+        if (returnOrder==null){
+
+            return null;
+        }
+
+        //checking what searched id with retrieved id what after saved
+
+        if(!returnOrder.getReturnOrderId().equals(savedRtnOrder.getReturnOrderId())){
+
+            throw new RuntimeException("Incorrect Order found in database");
+
+        }
+
+        List <ReturnOrderItems> returnItemsList = retrunOrderItemsRepo
+                .findByReturnOrder(returnOrder);
+
+        List <ReturnItemsResponseDTO> returItemResponseList  = new ArrayList<>();
+
+
+        for (ReturnOrderItems returnItem : returnItemsList){
+
+            ReturnItemsResponseDTO rtnItmResDTO = new ReturnItemsResponseDTO();
+
+            rtnItmResDTO.setItemId(returnItem.getItemDetails().getId());
+            rtnItmResDTO.setItemName(returnItem.getItemDetails().getItemName());
+            rtnItmResDTO.setPrice(returnItem.getPrice());
+            rtnItmResDTO.setLineTotal(returnItem.getLinetotal());
+            rtnItmResDTO.setReturnQty(returnItem.getReturnedQty());
+
+            returItemResponseList.add(rtnItmResDTO);
+
+        }
+
+        ReturnOrderResponseDTO rtnResponseDto = new ReturnOrderResponseDTO();
+
+        rtnResponseDto.setReturnOrderId(returnOrder.getReturnOrderId());
+        rtnResponseDto.setTotalRtnQty(returnOrder.getTotalReturnQty());
+        rtnResponseDto.setGrandRtnTotal(returnOrder.getReturnGarndTotal());
+        rtnResponseDto.setReturnItemsResponseDTOS(returItemResponseList);
+
+        return rtnResponseDto;
+
+    }
 
 }

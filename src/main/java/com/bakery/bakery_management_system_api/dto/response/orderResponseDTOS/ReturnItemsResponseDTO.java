@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 @Setter
 public class ReturnItemsResponseDTO {
 
+    private  Long itemId;
     private String itemName;
     private Integer returnQty;
     private BigDecimal price;

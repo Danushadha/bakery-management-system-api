@@ -53,6 +53,7 @@ public class SecurityConfig {
                 .requestMatchers("/api/itemDetailsController/**").hasAnyRole("ADMIN" , "USER")
                 .requestMatchers("/api/orderControler/**").hasAnyRole("ADMIN" , "USER")
                 .requestMatchers("/api/vehicleDetailsController/**").hasAnyRole("ADMIN" , "USER")
+                        .requestMatchers("/api/returnItemControler/**").hasAnyRole("ADMIN" , "USER")
                .anyRequest()
                 .authenticated())
                     .addFilterBefore(

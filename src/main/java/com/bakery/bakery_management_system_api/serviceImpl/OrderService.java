@@ -902,7 +902,8 @@ public class OrderService {
     private ReturnOrderResponseDTO getReturnOrderDetails (OrderDetails orderDetails){
 
 
-        ReturnOrder returnOrder = returnOrderRepo.findByOrderDetails(orderDetails).orElse(null);
+        ReturnOrder returnOrder = returnOrderRepo
+                .findByOrderDetails(orderDetails).orElse(null);
 
         if (returnOrder==null){
 
@@ -925,6 +926,7 @@ public class OrderService {
 
             ReturnItemsResponseDTO rtnItmResDTO = new ReturnItemsResponseDTO();
 
+            rtnItmResDTO.setItemId(returnItem.getItemDetails().getId());
             rtnItmResDTO.setItemName(returnItem.getItemDetails().getItemName());
             rtnItmResDTO.setPrice(returnItem.getPrice());
             rtnItmResDTO.setLineTotal(returnItem.getLinetotal());
